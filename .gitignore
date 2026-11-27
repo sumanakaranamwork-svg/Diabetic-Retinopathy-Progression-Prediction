@@ -1,0 +1,26 @@
+# Python environment
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# IDE settings
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Dataset - do not upload
+dataset/
+
+# Trained models - keep locally
+models/*.pth
+models/*.joblib
