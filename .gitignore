@@ -24,3 +24,29 @@ dataset/
 # Trained models - keep locally
 models/*.pth
 models/*.joblib
+
+# Python environment
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Dataset - do not upload
+dataset/
+
+# Model weights and serialized models
+models/*.pth
+models/*.joblib
+*.pt
+*.pth
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# Temporary files
+installed_packages_backup.txt
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
