@@ -1,0 +1,5 @@
+Model,Accuracy,Balanced Accuracy,Macro F1
+Clinical Logistic Regression,0.5575,0.4032,0.3404
+Clinical Random Forest,0.708,0.386,0.4016
+ResNet18 Aligned,0.6726,0.1949,0.1626
+Combined Model Aligned,0.6726,0.2056,0.1857

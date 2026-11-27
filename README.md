@@ -1,97 +1,29 @@
-# Diabetic Retinopathy – Future Severity Prediction
+## Model Performance Comparison
 
-## Overview
-
-This project explores the prediction of future Diabetic Retinopathy (DR) severity using baseline clinical information and retinal fundus images.
-
-The objective is to predict one of five future severity grades using machine learning, deep learning, and multimodal prediction approaches.
-
-## Objectives
-
-- Predict future DR severity from Grade 1 to Grade 5.
-- Analyze clinical patient information using machine learning.
-- Apply deep learning to retinal fundus images.
-- Explore multimodal prediction by combining clinical and image-based predictions.
-- Compare models using multiple evaluation metrics.
-
-## Technology Stack
-
-- Python
-- Pandas and NumPy
-- Scikit-learn
-- PyTorch
-- Torchvision
-- ResNet18
-- Matplotlib and Seaborn
-- SHAP
-- OpenCV
-- Jupyter Notebook
-
-## Models Implemented
-
-| Approach | Models |
-|---|---|
-| Clinical ML | Logistic Regression, Random Forest |
-| Image DL | ResNet18, Fine-tuned ResNet18 |
-| Multimodal | Clinical and image probability fusion |
-
-## Results
+All models were evaluated using the same patient-level test set of 113 patients, selected from a common dataset of 562 patients.
 
 | Model | Accuracy | Balanced Accuracy | Macro F1 |
 |---|---:|---:|---:|
-| Clinical Logistic Regression | 53.10% | 35.58% | 32.63% |
-| Clinical Random Forest | 70.80% | 40.87% | 37.29% |
-| ResNet18 Initial | 54.87% | 19.13% | 19.46% |
-| ResNet18 Fine-tuned | 66.37% | 25.61% | 24.60% |
-| Combined Model | 69.91% | 25.64% | 23.68% |
+| Clinical Logistic Regression | 55.75% | 40.32% | 34.04% |
+| Clinical Random Forest | 70.80% | 38.60% | 40.16% |
+| ResNet18 Aligned | 67.26% | 19.49% | 16.26% |
+| Combined Model Aligned | 67.26% | 20.56% | 18.57% |
 
-Clinical Random Forest achieved the strongest overall performance among the evaluated models.
+### Key Findings
 
-## Project Structure
+- Clinical Random Forest achieved the highest accuracy (70.80%) and Macro F1-score (40.16%).
+- Logistic Regression achieved the highest balanced accuracy (40.32%).
+- ResNet18 struggled to identify minority severity grades.
+- Multimodal fusion showed a small improvement over ResNet18 in balanced accuracy and Macro F1, but did not outperform the clinical models.
+- Class imbalance remains a major challenge, particularly for Grades 4 and 5.
 
-```text
-DR_Progression_Project/
-│
-├── dataset/
-│   └── retinal-dr-longitudinal/
-│
-├── models/
-│   ├── severity_logistic_regression.joblib
-│   ├── severity_random_forest.joblib
-│   ├── resnet18_severity.pth
-│   └── resnet18_severity_finetuned.pth
-│
-├── notebooks/
-│   ├── 01_dataset_audit.ipynb
-│   ├── 02_explainable_ai.ipynb
-│   └── 03_final_results.ipynb
-│
-├── outputs/
-│   └── severity/
-│
-├── results/
-│   └── severity_model_comparison.csv
-│
-├── reports/
-│   └── Diabetic_Retinopathy_Future_Severity_Report.md
-│
-├── src/
-│
-└── README.md
-```
+### Dataset Split
 
-## Evaluation
+- Common patients: 562
+- Training patients: 449
+- Testing patients: 113
+- Severity categories: 5
 
-The models were evaluated using a patient-level training and testing split. Accuracy, balanced accuracy, Macro F1-score, classification reports, and confusion matrices were used to assess performance.
+### Project Limitation
 
-## Limitations
-
-- The dataset has an imbalanced severity distribution.
-- Grades 4 and 5 have very few samples.
-- Minority-grade predictions remain challenging.
-- Results are based on a single held-out test split.
-- Further validation with larger datasets is required.
-
-## Disclaimer
-
-This project is an experimental research prototype for academic purposes. It is not intended for clinical diagnosis or medical decision-making.
+The models are experimental and have not undergone independent external clinical validation. They are not intended for clinical diagnosis.
