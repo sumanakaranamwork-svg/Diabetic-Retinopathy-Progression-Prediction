@@ -1,16 +1,24 @@
 
 import pandas as pd
-import os
+from pathlib import Path
+import sys
 
-BASE = r"C:\Datasets\retinal-dr-longitudinal"
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(errors="backslashreplace")
 
-excel_path = os.path.join(
-    BASE, "Organized_Data of Patients.xlsx"
-)
+BASE = Path(__file__).resolve().parents[1] / "dataset" / "retinal-dr-longitudinal"
 
-manifest_path = os.path.join(
-    BASE, "corrected_manifest.csv"
-)
+excel_path = BASE / "Organized_Data of Patients.xlsx"
+
+manifest_path = BASE / "corrected_manifest.csv"
+
+missing_files = [path for path in (excel_path, manifest_path) if not path.is_file()]
+if missing_files:
+    missing_list = "\n".join(f"- {path}" for path in missing_files)
+    raise FileNotFoundError(
+        "Required dataset files were not found. Place them in "
+        f"{BASE}:\n{missing_list}"
+    )
 
 # Load workbook
 baseline = pd.read_excel(
@@ -81,13 +89,12 @@ print(manifest["method"].value_counts(dropna=False))
 # 6. Check whether manifest image paths exist
 print("\n========== IMAGE PATH VALIDATION ==========")
 
-baseline_exists = manifest["baseline_path"].apply(
-    lambda p: os.path.isfile(os.path.join(BASE, p))
-)
+def image_exists(relative_path):
+    return isinstance(relative_path, str) and (BASE / relative_path).is_file()
 
-followup_exists = manifest["followup_path"].apply(
-    lambda p: os.path.isfile(os.path.join(BASE, p))
-)
+
+baseline_exists = manifest["baseline_path"].apply(image_exists)
+followup_exists = manifest["followup_path"].apply(image_exists)
 
 print("Existing baseline images:", baseline_exists.sum())
 print("Missing baseline images:", (~baseline_exists).sum())

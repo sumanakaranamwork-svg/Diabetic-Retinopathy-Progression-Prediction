@@ -1,3 +1,16 @@
+## Local Setup (Windows)
+
+1. Create and activate a virtual environment from the repository root:
+
+   ```powershell
+   py -m venv .venv
+   .\.venv\Scripts\Activate.ps1
+   python -m pip install -r requirements.txt
+   ```
+
+2. Place the dataset under `dataset/retinal-dr-longitudinal/`. The notebooks expect `Organized_Data of Patients.xlsx` and `corrected_manifest.csv` there. Dataset files and trained model weights are intentionally kept out of Git.
+3. Start Jupyter from the repository root. The notebooks locate the root automatically; set `DR_PROJECT_ROOT` if your notebook server starts outside the repository.
+
 ## Model Performance Comparison
 
 All models were evaluated using the same patient-level test set of 113 patients, selected from a common dataset of 562 patients.
