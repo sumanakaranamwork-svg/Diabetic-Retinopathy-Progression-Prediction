@@ -19,16 +19,18 @@ All models were evaluated using the same patient-level test set of 113 patients,
 |---|---:|---:|---:|
 | Clinical Logistic Regression | 55.75% | 40.32% | 34.04% |
 | Clinical Random Forest | 70.80% | 38.60% | 40.16% |
-| ResNet18 Aligned | 67.26% | 19.49% | 16.26% |
-| Combined Model Aligned | 67.26% | 20.56% | 18.57% |
+| ResNet18 (single-eye proxy) | 67.26% | 19.49% | 16.26% |
+| Combined Model (exploratory) | 67.26% | 20.56% | 18.57% |
+
+**Image-label limitation:** The image model used one baseline eye per patient, selected by match quality, while the target is the patient's future worse-eye grade. The manifest does not link each image to the clinical OS/OD grade. Patient IDs are aligned, but eye labels are not; treat image and fusion scores as exploratory. The held-out set contains only one Grade 5 patient.
 
 ### Key Findings
 
 - Clinical Random Forest achieved the highest accuracy (70.80%) and Macro F1-score (40.16%).
 - Logistic Regression achieved the highest balanced accuracy (40.32%).
 - ResNet18 struggled to identify minority severity grades.
-- Multimodal fusion showed a small improvement over ResNet18 in balanced accuracy and Macro F1, but did not outperform the clinical models.
-- Class imbalance remains a major challenge, particularly for Grades 4 and 5.
+- The image and fusion scores are exploratory because the single selected eye is not linked to the patient’s worse-eye label.
+- The common cohort has 389 Grade 1, 81 Grade 2, 74 Grade 3, 12 Grade 4, and 6 Grade 5 patients; the test split has one Grade 5 patient, so minority-grade metrics are highly unstable.
 
 ### Dataset Split
 
