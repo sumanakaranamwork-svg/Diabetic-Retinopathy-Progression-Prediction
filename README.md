@@ -1,44 +1,39 @@
-## Local Setup (Windows)
+# Diabetic Retinopathy Future Severity Prediction
 
-1. Create and activate a virtual environment from the repository root:
+This research prototype predicts the recorded two-year worse-eye severity grade (1–5) from baseline retinal fundus photographs. It uses image features only. Clinical measurements and follow-up images are excluded from model inputs.
 
-   ```powershell
-   py -m venv .venv
-   .\.venv\Scripts\Activate.ps1
-   python -m pip install -r requirements.txt
-   ```
+## Workflow
 
-2. Place the dataset under `dataset/retinal-dr-longitudinal/`. The notebooks expect `Organized_Data of Patients.xlsx` and `corrected_manifest.csv` there. Dataset files and trained model weights are intentionally kept out of Git.
-3. Start Jupyter from the repository root. The notebooks locate the root automatically; set `DR_PROJECT_ROOT` if your notebook server starts outside the repository.
+1. Load baseline images by patient folder and the follow-up worse-eye grade as the target. Exclude grades outside 1–5 and patients without baseline images.
+2. Split patients into approximately 70% training, 15% validation and 15% test within each grade. All photographs from a patient stay together.
+3. Extract ImageNet ResNet18 features from each baseline image and average features per patient. Train Random Forest, logistic regression and a neural classification head on these features.
+4. Create up to three augmented views per minority-grade training patient and sample these views to match the training counts. Validation and test images remain unaugmented. Augmented views do not add independent patients.
+5. Select model settings and the neural checkpoint using validation macro F1. Evaluate the selected models on the held-out test set.
+6. Report accuracy, balanced accuracy, macro F1, one-versus-rest ROC AUC, class sensitivity and specificity, and confusion matrices.
 
-## Model Performance Comparison
+## Run locally
 
-All models were evaluated using the same patient-level test set of 113 patients, selected from a common dataset of 562 patients.
+Place the dataset in `dataset/retinal-dr-longitudinal/`. The workflow expects the workbook `Organized_Data of Patients.xlsx` and the `baseline fundus images/` folder. The dataset and trained models are excluded from Git. Follow the dataset's license terms.
 
-| Model | Accuracy | Balanced Accuracy | Macro F1 |
-|---|---:|---:|---:|
-| Clinical Logistic Regression | 55.75% | 40.32% | 34.04% |
-| Clinical Random Forest | 70.80% | 38.60% | 40.16% |
-| ResNet18 (single-eye proxy) | 67.26% | 19.49% | 16.26% |
-| Combined Model (exploratory) | 67.26% | 20.56% | 18.57% |
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python src/image_only.py
+```
 
-**Image-label limitation:** The image model used one baseline eye per patient, selected by match quality, while the target is the patient's future worse-eye grade. The manifest does not link each image to the clinical OS/OD grade. Patient IDs are aligned, but eye labels are not; treat image and fusion scores as exploratory. The held-out set contains only one Grade 5 patient.
+The first run downloads ImageNet weights if they are absent from the PyTorch cache. Image extraction and augmentation can take substantial time on CPU. Cached features and trained models are stored under `models/image_only/`. Run Jupyter from the project folder to use the three notebooks for cohort inspection, Grad-CAM and results.
 
-### Key Findings
+The training majority baseline is included for comparison. In this run it achieved 68.24% test accuracy and 20.00% balanced accuracy. The image models achieved 52.94–54.12% accuracy and 29.48–33.75% balanced accuracy. See the report for the complete results.
 
-- Clinical Random Forest achieved the highest accuracy (70.80%) and Macro F1-score (40.16%).
-- Logistic Regression achieved the highest balanced accuracy (40.32%).
-- ResNet18 struggled to identify minority severity grades.
-- The image and fusion scores are exploratory because the single selected eye is not linked to the patient’s worse-eye label.
-- The common cohort has 389 Grade 1, 81 Grade 2, 74 Grade 3, 12 Grade 4, and 6 Grade 5 patients; the test split has one Grade 5 patient, so minority-grade metrics are highly unstable.
+Aggregate results are written to `image_results/`. The local split file contains patient identifiers and is kept under the ignored models directory. The Grad-CAM notebook saves its example locally.
 
-### Dataset Split
+Run the unit tests with `python -m unittest discover -s tests`.
 
-- Common patients: 562
-- Training patients: 449
-- Testing patients: 113
-- Severity categories: 5
+Older clinical model outputs are retained locally in the legacy results folders and are excluded from Git. They do not describe the current workflow.
 
-### Project Limitation
+## Interpretation
 
-The models are experimental and have not undergone independent external clinical validation. They are not intended for clinical diagnosis.
+The target is a patient-level future worse-eye grade. Image filenames do not reliably identify clinical left/right grades, so the model pools baseline photographs for each patient. This prototype does not produce validated eye-specific diagnoses. Rare grades have very few independent patients, making class metrics unstable. External validation is needed before any clinical use.
+
+The dataset is described in the local dataset README and is licensed CC BY-NC 4.0. Raw images must remain local under the dataset provider's terms. The project uses ImageNet pretrained weights through torchvision.
