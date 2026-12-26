@@ -13,11 +13,7 @@ import numpy as np
 import pandas as pd
 import torch
 from PIL import Image
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, confusion_matrix, f1_score, roc_auc_score
-from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import StandardScaler
 from torch import nn
 from torch.utils.data import DataLoader, Dataset
 from torchvision import models, transforms
@@ -243,7 +239,6 @@ def evaluate(y, probabilities, model, split):
 
 
 def run(data_dir, output_dir, work_dir):
-    import joblib
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -270,46 +265,17 @@ def run(data_dir, output_dir, work_dir):
         patients, splits["train"], x_train, extractor, cache)
     y_val = np.array([patients[pid]["grade"] for pid in splits["validation"]])
 
-    candidates = {
-        "Random Forest": [RandomForestClassifier(n_estimators=300, max_depth=d,
-                          random_state=SEED, n_jobs=-1) for d in (8, None)],
-        "Logistic Regression": [make_pipeline(StandardScaler(), LogisticRegression(
-                                 C=c, max_iter=3000, random_state=SEED)) for c in (0.1, 1.0)]
-    }
-    selected = {}
-    for name, choices in candidates.items():
-        print(f"Selecting {name} on validation patients", flush=True)
-        best_score = -1
-        for model in choices:
-            model.fit(x_train, y_train)
-            pred = model.predict(x_val)
-            score = f1_score(y_val, pred, labels=GRADES, average="macro", zero_division=0)
-            if score > best_score:
-                best_score, selected[name] = score, model
-    print("Training neural head with validation early stopping", flush=True)
+    print("Training the ResNet18 classification head with validation early stopping", flush=True)
     head = train_head(x_train, y_train, x_val, y_val)
-
-    # A constant predictor based on the original training patients provides a
-    # reference for interpreting accuracy in this imbalanced cohort.
-    majority_grade = max(GRADES, key=lambda grade: original_counts[grade])
 
     # The test images are first processed after all model choices are complete.
     print("Evaluating the held-out test patients", flush=True)
     x_test = cached_features(patients, splits["test"], extractor, cache, "test")
     y_test = np.array([patients[pid]["grade"] for pid in splits["test"]])
-    joblib.dump(selected, work_dir / "image_models.joblib")
     torch.save(head.state_dict(), work_dir / "head.pth")
     summaries, classes = [], []
     for split, x, y in [("validation", x_val, y_val), ("test", x_test, y_test)]:
-        probabilities = {}
-        for name, model in selected.items():
-            if list(model.classes_) != GRADES:
-                raise ValueError("Unexpected classifier class order")
-            probabilities[name] = model.predict_proba(x)
-        probabilities["ResNet18 + neural head"] = head_probabilities(head, x)
-        majority_prob = np.zeros((len(y), len(GRADES)))
-        majority_prob[:, GRADES.index(majority_grade)] = 1.0
-        probabilities["Training majority baseline"] = majority_prob
+        probabilities = {"ResNet18": head_probabilities(head, x)}
         for name, prob in probabilities.items():
             summary, rows, cm = evaluate(y, prob, name, split)
             summaries.append(summary)
