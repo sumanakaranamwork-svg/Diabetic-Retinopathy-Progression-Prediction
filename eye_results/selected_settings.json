@@ -1,0 +1,13 @@
+{
+  "run": "lr0.001_drop0.3",
+  "dropout": 0.3,
+  "learning_rate": 0.001,
+  "selection_metric": "validation macro F1",
+  "seed": 42,
+  "backbone": "ImageNet ResNet18 frozen",
+  "optimizer": "AdamW",
+  "weight_decay": 0.0001,
+  "batch_size": 32,
+  "max_epochs": 25,
+  "patience": 5
+}

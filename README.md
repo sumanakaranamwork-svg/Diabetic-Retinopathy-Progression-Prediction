@@ -1,39 +1,46 @@
-# Diabetic Retinopathy Future Severity Prediction
+# Diabetic Retinopathy Severity from Fundus Images
 
-This research prototype predicts the recorded two-year worse-eye grade (1–5) from baseline retinal fundus photographs using ResNet18. Grad-CAM explains the same model's prediction.
+This research prototype classifies the severity visible in each fundus photograph into Grades 1–5. The model uses one image at a time. It does not predict future progression. The repository previously explored future worse-eye prediction. Those results describe a different task.
+
+## Current results
+
+The held-out test set contained 294 images. Overall accuracy was 70.1%, balanced accuracy was 21.4% and macro F1 was 0.204. Grades 4 and 5 had zero correct predictions. These results are preliminary. See the [severity report](Diabetic_Retinopathy_Severity_Report.md) for the class metrics, confusion matrix, tuning results and limitations.
 
 ## Workflow
 
-1. Load baseline images by patient folder and the follow-up worse-eye grade as the target. Exclude grades outside 1–5 and patients without baseline images.
-2. Split patients into approximately 70% training, 15% validation and 15% test within each grade. All photographs from a patient stay in one split.
-3. Extract ImageNet ResNet18 features from each baseline image and average them per patient. Train a neural classification head on these features. The ResNet18 feature extractor stays frozen.
-4. Draw a fresh brightness, contrast, saturation and flip transformation for each added minority-grade training example. Balance the number of patient examples per grade. Validation and test images remain unaugmented. Augmented views do not add independent patients.
-5. Select the neural checkpoint using validation macro F1. Evaluate on the held-out test set.
-6. Report accuracy, balanced accuracy, macro F1, one-versus-rest ROC AUC, class sensitivity and specificity, and a confusion matrix. Use Grad-CAM to inspect the model's image attribution.
+1. Read the OD and OS grades for each visit from the workbook. Use the corrected image manifest to locate photographs. Exclude grades 6, 7 and missing grades.
+2. Read the printed R or L mark on follow-up images when available. Estimate the optic-disc position on both visits. For unprinted pairs, require agreement between the two disc estimates and a minimum offset. Exclude uncertain or duplicate assignments. The baseline image must agree with the assigned eye. The assignment audit records the evidence locally.
+3. Crop the largest retinal field, mask its surroundings, pad to a square and resize to 320 pixels. Use random horizontal flips during training, without imposing a fixed eye orientation.
+4. Split by patient, stratified by the highest included grade, using approximately 70% training, 15% validation and 15% test. Both eyes and visits stay together.
+5. Save fresh augmented images for minority training grades until all five training image counts match. Validation and test images remain unaugmented.
+6. Extract features with a frozen ImageNet ResNet18 and train a five-class head. Select the learning rate, dropout and checkpoint using validation macro F1. Test once after selection.
+7. Report class accuracy, sensitivity, specificity, one-versus-rest ROC AUC, confusion matrices and results by eye. Generate Grad-CAM examples from the selected model.
 
 ## Run locally
 
-Place the dataset in `dataset/retinal-dr-longitudinal/`. The workflow expects `Organized_Data of Patients.xlsx` and the `baseline fundus images/` folder. The dataset and trained models are excluded from Git. Follow the dataset's license terms.
+Place the dataset in `dataset/retinal-dr-longitudinal/`. The workflow needs the workbook, corrected manifest and both image folders. Follow the dataset provider's license. Raw images and patient identifiers remain local.
 
 ```powershell
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
-python src/image_only.py
+python src/eye_training.py prepare
+python src/eye_training.py train
+python src/eye_training.py evaluate
+python src/eye_training.py explain
+python src/eye_training.py preview
 ```
 
-The first run downloads ImageNet weights if they are absent from the PyTorch cache. Image extraction and augmentation can take substantial time on CPU. Cached features and trained weights are stored under `models/image_only/`. Run Jupyter from the project folder to use the notebooks for cohort inspection, Grad-CAM and results.
+The first run may download ImageNet weights. Preparation and feature extraction can take time on CPU. The local `data/eye_severity/` folder contains images, labels, the assignment audit, model weights and individual predictions. Aggregate tables and figures go to `eye_results/`. The notebooks follow the same steps.
 
-Aggregate results are written to `image_results/`. The local split file contains patient identifiers and is kept under the ignored models directory. The Grad-CAM notebook saves its example locally.
+Grad-CAM grids are saved under `data/eye_severity/gradcam/`. The augmentation preview is saved locally as `data/eye_severity/augmentation_preview.png`. These contain dataset images and are excluded from Git. The downloadable project archive includes the selected model checkpoint under `models/final_model.pth`. To use it locally, copy it to `data/eye_severity/final_model.pth` after preparing the dataset.
 
-Run the unit tests with `python -m unittest discover -s tests`.
+The evaluation command locks the test run. Read the saved results after evaluation. A failed evaluation requires a documented recovery. For further model changes, use a new independent test cohort.
+
+Run checks with `python -m unittest discover -s tests`.
 
 ## Interpretation
 
-The target is a patient-level future worse-eye grade. Image filenames do not reliably identify clinical left/right grades, so the model pools baseline photographs for each patient. This prototype does not produce validated eye-specific diagnoses. Rare grades have very few independent patients, making class metrics unstable. External validation is needed before any clinical use.
+Eye assignments based on image appearance can be wrong. The printed mark is a reference for measuring disc agreement, and the measured agreement is reported in the results. It is not an independent clinical validation. Previous experiments used this dataset, so the new study is exploratory. Rare grades remain scarce even after augmentation. The prototype has no external clinical validation and is unsuitable for clinical decisions.
 
-The dataset is described in the local dataset README and is licensed CC BY-NC 4.0. Raw images must remain local under the dataset provider's terms. The project uses ImageNet pretrained weights through torchvision.
-
-## Evaluation history
-
-The same test patients were evaluated in an earlier experiment. Results from this revised augmentation run are exploratory. An independent cohort is needed for a fresh final evaluation.
+The local dataset README identifies the data as CC BY-NC 4.0 and describes restrictions on raw image redistribution. ImageNet weights are provided through torchvision. Historical results from the earlier task remain in local ignored folders and in Git history.

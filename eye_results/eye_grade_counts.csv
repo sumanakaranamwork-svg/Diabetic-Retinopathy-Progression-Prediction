@@ -1,0 +1,7 @@
+split,eye,1,2,3,4,5
+test,OD,113,16,24,2,2
+test,OS,104,10,18,3,2
+train,OD,544,66,82,11,7
+train,OS,517,54,72,8,6
+validation,OD,125,14,11,2,1
+validation,OS,109,14,17,2,2

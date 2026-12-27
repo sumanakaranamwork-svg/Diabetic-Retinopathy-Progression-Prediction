@@ -21,3 +21,7 @@ Thumbs.db
 /results/
 /notebooks/outputs/
 /notebooks/results/
+
+# Per-eye study data and prior experiments
+/data/
+/image_results/

@@ -9,3 +9,5 @@ joblib
 openpyxl
 jupyter
 ipykernel
+
+opencv-python
