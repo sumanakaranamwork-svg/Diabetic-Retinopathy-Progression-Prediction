@@ -4,7 +4,7 @@
 
 The task is to predict the recorded two-year worse-eye grade from baseline fundus images. A frozen ImageNet ResNet18 extracts features from each photograph. The model averages these features per patient and trains a neural classification head. Grad-CAM explains the same model's prediction.
 
-The patient split contains 401 training, 85 validation and 85 test patients. Each patient's photographs stay in one split. The training grade counts are 273, 57, 53, 8 and 10. Augmented training views are sampled to bring each grade to 273 rows. These views do not represent additional patients.
+The patient split contains 401 training, 85 validation and 85 test patients. Each patient's photographs stay in one split. The training grade counts are 273, 57, 53, 8 and 10. Fresh random transformations produce 964 additional training examples. Grades 2, 3, 4 and 5 receive 216, 220, 265 and 263 added examples respectively. Each grade then has 273 patient examples. Each example pools transformed photographs from one patient. These views do not represent additional patients.
 
 Validation macro F1 selects the neural checkpoint. The test set is held out during selection. The test split contains 58, 12, 11, 2 and 2 patients in Grades 1 through 5.
 
@@ -12,9 +12,9 @@ Validation macro F1 selects the neural checkpoint. The test set is held out duri
 
 | Model | Accuracy | Balanced accuracy | Macro F1 | Macro ROC AUC |
 |---|---:|---:|---:|---:|
-| ResNet18 | 54.12% | 29.48% | 25.99% | 67.02% |
+| ResNet18 | 52.94% | 40.27% | 26.82% | 67.07% |
 
-Grade 1 accounts for 68.24% of test patients. A prediction of Grade 1 for every patient would achieve 68.24% accuracy and 20.00% balanced accuracy. The model's balanced accuracy remains low.
+Grade 1 accounts for 68.24% of test patients. A prediction of Grade 1 for every patient would achieve 68.24% accuracy and 20.00% balanced accuracy. The model's balanced accuracy remains low. This test cohort was used in an earlier experiment, so these revised results are exploratory. An independent cohort is needed for a fresh final evaluation.
 
 ## Class results and Grad-CAM
 

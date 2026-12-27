@@ -6,9 +6,12 @@ from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
+import torch
+from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from image_only import GRADES, balanced_training, evaluate, load_patients, split_patients
+from image_only import (GRADES, augmented_bag_features, balanced_training, evaluate,
+                        load_patients, split_patients)
 
 
 class ImageWorkflowTests(unittest.TestCase):
@@ -28,15 +31,16 @@ class ImageWorkflowTests(unittest.TestCase):
         train = list(range(19))
         seen = []
 
-        def fake_features(patients, ids, extractor, cache, tag, **kwargs):
+        def fake_features(patients, ids, extractor, cache):
             seen.extend(ids)
             return np.array([[i, i] for i in ids], dtype=float)
 
-        with patch("image_only.cached_features", side_effect=fake_features):
+        with patch("image_only.augmented_bag_features", side_effect=fake_features):
             x, y, counts = balanced_training(
                 patients, train, np.array([[i, i] for i in train], dtype=float), None, None)
         self.assertTrue(set(seen) <= set(train))
         self.assertEqual(len(x), len(y))
+        self.assertEqual(len(seen), len(y) - len(train))
         self.assertEqual({int((y == g).sum()) for g in GRADES}, {max(counts.values())})
 
     def test_class_metrics(self):
@@ -45,6 +49,23 @@ class ImageWorkflowTests(unittest.TestCase):
         self.assertEqual(summary["Accuracy"], 1.0)
         self.assertTrue(np.array_equal(matrix, np.eye(5)))
         self.assertTrue(all(row["Sensitivity"] == row["Specificity"] == 1.0 for row in rows))
+
+    def test_repeated_patient_gets_fresh_augmented_views(self):
+        class MeanFeatures(torch.nn.Module):
+            def forward(self, images):
+                return images.mean(dim=(2, 3))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "retina.png"
+            pixels = np.random.default_rng(7).integers(30, 220, (64, 64, 3), dtype=np.uint8)
+            Image.fromarray(pixels).save(path)
+            patients = {1: {"paths": [path], "grade": 4}}
+            features = augmented_bag_features(patients, [1, 1, 1], MeanFeatures(), root / "cache")
+            self.assertEqual(features.shape, (3, 3))
+            self.assertFalse(np.allclose(features[0], features[1]))
+            np.testing.assert_array_equal(
+                features, augmented_bag_features(patients, [1, 1, 1], MeanFeatures(), root / "cache"))
 
     def test_loader_uses_baseline_files(self):
         with tempfile.TemporaryDirectory() as tmp:

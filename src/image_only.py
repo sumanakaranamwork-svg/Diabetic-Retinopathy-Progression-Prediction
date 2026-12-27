@@ -142,32 +142,57 @@ def cached_features(patients, ids, extractor, cache_dir, tag, augment=False, see
     return features
 
 
+def augmented_bag_features(patients, bag_ids, extractor, cache_dir):
+    """Extract a fresh random view for every training bag occurrence."""
+    entries = [(bag, path) for bag, pid in enumerate(bag_ids)
+               for path in patients[pid]["paths"]]
+    manifest = [(bag, str(path), path.stat().st_size, path.stat().st_mtime_ns)
+                for bag, path in entries]
+    digest = hashlib.sha256(json.dumps(
+        [manifest, SEED, "resnet18-imagenet-v1-fresh-augmentation-v1"]
+    ).encode()).hexdigest()
+    cache_dir = Path(cache_dir)
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    path = cache_dir / f"balanced-augmentation-{digest}.npy"
+    if path.exists():
+        return np.load(path, allow_pickle=False)
+
+    torch.manual_seed(SEED)
+    loader = DataLoader(Images(entries, augment=True), batch_size=32, shuffle=False, num_workers=0)
+    sums, counts = {}, {}
+    extractor.eval()
+    with torch.no_grad():
+        for images, bag_indices in loader:
+            vectors = extractor(images).cpu().numpy()
+            for bag, vector in zip(bag_indices.tolist(), vectors):
+                sums[bag] = sums.get(bag, np.zeros_like(vector)) + vector
+                counts[bag] = counts.get(bag, 0) + 1
+    features = np.stack([sums[bag] / counts[bag] for bag in range(len(bag_ids))])
+    np.save(path, features)
+    return features
+
+
 def balanced_training(patients, ids, original, extractor, cache_dir):
-    """Balance training with up to three augmented views per minority patient."""
+    """Balance training by drawing fresh augmented bags from minority patients."""
     labels = np.array([patients[pid]["grade"] for pid in ids])
     counts = {g: int((labels == g).sum()) for g in GRADES}
     target = max(counts.values())
     features, targets = [original], [labels]
     rng = np.random.default_rng(SEED)
+    bag_ids = []
     for grade in GRADES:
         members = [pid for pid in ids if patients[pid]["grade"] == grade]
         needed = target - len(members)
         if needed <= 0:
             continue
-        # Create a bounded pool of transformed views, then sample it to balance
-        # the training rows. Repeated views remain in the training split.
-        pool = []
-        variants = min(3, (needed + len(members) - 1) // len(members))
-        for repeat in range(variants):
-            augmented = cached_features(patients, members, extractor, cache_dir,
-                                        f"aug-g{grade}-r{repeat}", augment=True,
-                                        seed=SEED + grade * 1000 + repeat)
-            pool.append(augmented)
-        pool = np.concatenate(pool)
-        indices = np.concatenate([rng.permutation(len(pool))
-                                  for _ in range((needed + len(pool) - 1) // len(pool))])[:needed]
-        features.append(pool[indices])
+        if not members:
+            raise ValueError(f"Cannot augment missing training grade {grade}")
+        draws = np.concatenate([rng.permutation(members)
+                                for _ in range((needed + len(members) - 1) // len(members))])[:needed]
+        bag_ids.extend(int(pid) for pid in draws)
         targets.append(np.full(needed, grade))
+    if bag_ids:
+        features.append(augmented_bag_features(patients, bag_ids, extractor, cache_dir))
     return np.concatenate(features), np.concatenate(targets), counts
 
 
